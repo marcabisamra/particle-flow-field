@@ -3,15 +3,249 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Particle Flow Field</title>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.0/p5.min.js"></script>
+  <title>Generative Art Gallery</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
-    html, body { overflow: hidden; background: #0a0a0f; width: 100%; height: 100%; }
-    canvas { display: block; }
+    
+    body {
+      background: #08080c;
+      color: #e8e8f0;
+      font-family: 'Inter', -apple-system, sans-serif;
+      min-height: 100vh;
+    }
+
+    header {
+      text-align: center;
+      padding: 60px 20px 20px;
+    }
+
+    header h1 {
+      font-size: clamp(28px, 5vw, 48px);
+      font-weight: 300;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      background: linear-gradient(135deg, #00ffc8, #5078ff, #c850ff);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    header p {
+      margin-top: 12px;
+      color: rgba(255,255,255,0.35);
+      font-size: 14px;
+      font-weight: 300;
+      letter-spacing: 2px;
+    }
+
+    .gallery {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 32px;
+      padding: 48px clamp(24px, 5vw, 80px) 80px;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .card {
+      position: relative;
+      background: #111118;
+      border-radius: 16px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.35s cubic-bezier(.2,.9,.3,1), box-shadow 0.35s ease;
+      text-decoration: none;
+      color: inherit;
+      display: block;
+      border: 1px solid rgba(255,255,255,0.04);
+    }
+
+    .card:hover {
+      transform: translateY(-6px) scale(1.01);
+      box-shadow: 0 20px 60px rgba(0,0,0,0.5), 0 0 40px rgba(100,80,255,0.08);
+      border-color: rgba(255,255,255,0.08);
+    }
+
+    .card-preview {
+      width: 100%;
+      aspect-ratio: 16/10;
+      background: #0a0a12;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card-preview canvas {
+      width: 100% !important;
+      height: 100% !important;
+    }
+
+    .card-info {
+      padding: 24px 28px 28px;
+    }
+
+    .card-info h2 {
+      font-size: 20px;
+      font-weight: 500;
+      margin-bottom: 8px;
+      letter-spacing: 0.5px;
+    }
+
+    .card-info p {
+      font-size: 13px;
+      color: rgba(255,255,255,0.4);
+      line-height: 1.6;
+      font-weight: 300;
+    }
+
+    .card-tag {
+      display: inline-block;
+      margin-top: 14px;
+      font-size: 11px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: rgba(255,255,255,0.25);
+      border: 1px solid rgba(255,255,255,0.1);
+      padding: 4px 12px;
+      border-radius: 20px;
+    }
+
+    footer {
+      text-align: center;
+      padding: 40px 20px 60px;
+      color: rgba(255,255,255,0.15);
+      font-size: 12px;
+      letter-spacing: 1px;
+    }
   </style>
 </head>
 <body>
-  <script src="sketch.js"></script>
+  <header>
+    <h1>Generative Art</h1>
+    <p>Creative coding experiments with p5.js</p>
+  </header>
+
+  <div class="gallery">
+    <!-- Flow Field Card -->
+    <a href="pieces/flow-field/" class="card" id="card-flow">
+      <div class="card-preview" id="preview-flow"></div>
+      <div class="card-info">
+        <h2>Particle Flow Field</h2>
+        <p>1,500 particles guided by Perlin noise, cycling through aurora, ember, ocean, and neon palettes. Click to create bursts.</p>
+        <span class="card-tag">Perlin Noise</span>
+      </div>
+    </a>
+
+    <!-- Spirograph Card -->
+    <a href="pieces/spirograph/" class="card" id="card-spiro">
+      <div class="card-preview" id="preview-spiro"></div>
+      <div class="card-info">
+        <h2>Recursive Spirograph</h2>
+        <p>Layered rotating arm chains tracing intricate geometric patterns with evolving color. Move your mouse to reshape the curves.</p>
+        <span class="card-tag">Geometry</span>
+      </div>
+    </a>
+  </div>
+
+  <footer>Built with p5.js — Marc Abi Samra</footer>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.0/p5.min.js"></script>
+  <script>
+    // Mini flow field preview
+    new p5(function(p) {
+      const N = 300, sc = 0.005;
+      let particles = [], zOff = 0;
+      
+      p.setup = function() {
+        let container = document.getElementById('preview-flow');
+        let c = p.createCanvas(container.offsetWidth, container.offsetHeight);
+        c.parent('preview-flow');
+        p.background(10, 10, 15);
+        for (let i = 0; i < N; i++) {
+          particles.push({ x: p.random(p.width), y: p.random(p.height), s: p.random(1) });
+        }
+      };
+
+      p.draw = function() {
+        p.noStroke();
+        p.fill(10, 10, 15, 20);
+        p.rect(0, 0, p.width, p.height);
+        zOff += 0.002;
+        
+        let t = p.millis() * 0.0003;
+        for (let pt of particles) {
+          let angle = p.noise(pt.x * sc, pt.y * sc, zOff) * p.TAU * 2;
+          pt.x += p.cos(angle) * 1.5;
+          pt.y += p.sin(angle) * 1.5;
+          
+          if (pt.x < 0) pt.x = p.width;
+          if (pt.x > p.width) pt.x = 0;
+          if (pt.y < 0) pt.y = p.height;
+          if (pt.y > p.height) pt.y = 0;
+          
+          let hue = (t * 60 + pt.s * 200) % 360;
+          p.colorMode(p.HSB, 360, 100, 100, 100);
+          p.fill(hue, 70, 90, 60);
+          p.circle(pt.x, pt.y, 1.5);
+        }
+      };
+    });
+
+    // Mini spirograph preview
+    new p5(function(p) {
+      let time = 0;
+      let trail;
+      const arms = [
+        { r: 0, s: 0, ph: 0 },
+        { r: 0, s: 0, ph: 0 },
+        { r: 0, s: 0, ph: 0 },
+      ];
+
+      p.setup = function() {
+        let container = document.getElementById('preview-spiro');
+        let c = p.createCanvas(container.offsetWidth, container.offsetHeight);
+        c.parent('preview-spiro');
+        p.colorMode(p.HSB, 360, 100, 100, 100);
+        
+        trail = p.createGraphics(p.width, p.height);
+        trail.colorMode(p.HSB, 360, 100, 100, 100);
+        trail.background(0, 0, 5);
+        
+        let base = p.min(p.width, p.height) * 0.25;
+        arms[0] = { r: base * 0.8, s: 1.0, ph: 0 };
+        arms[1] = { r: base * 0.5, s: -1.618, ph: p.random(p.TAU) };
+        arms[2] = { r: base * 0.3, s: 2.414, ph: p.random(p.TAU) };
+      };
+
+      let prevX = null, prevY = null;
+
+      p.draw = function() {
+        time += 0.012;
+        trail.noStroke();
+        trail.fill(0, 0, 5, 5);
+        trail.rect(0, 0, p.width, p.height);
+
+        let x = p.width / 2, y = p.height / 2;
+        for (let arm of arms) {
+          let a = arm.ph + time * arm.s;
+          x += p.cos(a) * arm.r;
+          y += p.sin(a) * arm.r;
+        }
+
+        if (prevX !== null) {
+          let hue = (time * 20) % 360;
+          trail.stroke(hue, 75, 90, 60);
+          trail.strokeWeight(1.2);
+          trail.line(prevX, prevY, x, y);
+          trail.stroke(hue, 40, 100, 20);
+          trail.strokeWeight(3);
+          trail.line(prevX, prevY, x, y);
+        }
+        prevX = x; prevY = y;
+        
+        p.image(trail, 0, 0);
+      };
+    });
+  </script>
 </body>
 </html>
